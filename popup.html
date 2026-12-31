@@ -49,10 +49,11 @@
         <button type="button" class="info" id="endpointInfo" aria-label="What is this?" aria-expanded="false">i</button>
       </div>
       <p class="help hidden" id="endpointHelp">
-        Each source is independent — a URL or a local JSON file, same schema
-        (see below). Add as many as you need; refresh fetches every URL source
-        in parallel and all their headers show up merged in one list below.
-        File sources aren't auto-refreshed — re-import to update one.
+        Each source is independent — a URL or a local file, as JSON (schema
+        below) or nicecode's <code>FeatureFlagConst.php</code>. Refresh fetches
+        every URL source, including <code>file:///</code> paths in Chrome
+        (turn on "Allow access to file URLs" for NiceHeader). Files picked with
+        File… aren't auto-refreshed — re-import to update one.
       </p>
 
       <ul id="sourceList" class="sourcerows"></ul>
@@ -62,13 +63,13 @@
           type="text"
           id="newSourceUrl"
           class="mono"
-          placeholder="https://example.com/api/feature-flags"
+          placeholder="https://… or file:///…/FeatureFlagConst.php"
           spellcheck="false"
           autocomplete="off"
         />
         <button type="button" id="addSourceUrl" title="Add URL source">+</button>
-        <button type="button" id="addSourceFile" title="Import a local JSON file">File…</button>
-        <input type="file" id="fileInput" accept="application/json,.json" hidden />
+        <button type="button" id="addSourceFile" title="Import a local JSON or PHP file">File…</button>
+        <input type="file" id="fileInput" accept="application/json,.json,.php" hidden />
       </section>
 
       <section class="endpointbar">
