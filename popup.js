@@ -3,7 +3,7 @@ import {
   loadState,
   mergeCatalog,
   newSource,
-  normalizeCatalog,
+  parseCatalogFile,
   saveState
 } from "./rules.js";
 
@@ -167,7 +167,7 @@ async function importIntoSource(source, file) {
   source.fileName = file.name;
   try {
     const text = await file.text();
-    const { headers, dropped } = normalizeCatalog(JSON.parse(text));
+    const { headers, dropped } = parseCatalogFile(file.name, text);
     source.catalog = mergeCatalog(source.catalog, headers);
     source.syncedAt = new Date().toISOString();
     source.error = dropped ? `${dropped} malformed row(s) dropped` : null;
@@ -199,7 +199,7 @@ function renderSources() {
       main.append(reimport);
     } else {
       main.append(
-        makeEditInput("name", s.url, "https://…/api/headers", (v) => {
+        makeEditInput("name", s.url, "https://… or file:///…", (v) => {
           state.sources[i].url = v;
         })
       );

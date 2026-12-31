@@ -7,12 +7,14 @@ let dynamicRules = [];
 let updateCalls = [];
 let badge = { text: null, color: null };
 const sync = {};
+const local = {};
 
 globalThis.chrome = {
   storage: {
-    sync: {
-      get: async (k) => ({ [k]: sync[k] }),
-      set: async (o) => Object.assign(sync, o)
+    sync: { get: async (k) => ({ [k]: sync[k] }) },
+    local: {
+      get: async (k) => ({ [k]: local[k] }),
+      set: async (o) => Object.assign(local, o)
     }
   },
   declarativeNetRequest: {
@@ -38,7 +40,7 @@ function reset() {
   dynamicRules = [];
   updateCalls = [];
   badge = { text: null, color: null };
-  for (const k of Object.keys(sync)) delete sync[k];
+  for (const area of [sync, local]) for (const k of Object.keys(area)) delete area[k];
 }
 
 function state({ headers = [], sources = [], urlRegex = ".*", masterEnabled = true } = {}) {
@@ -183,7 +185,7 @@ test('a manual header with no value sends an empty string, not "undefined"', asy
   assert.equal(dynamicRules[0].action.requestHeaders[0].value, "");
 });
 
-test("state round-trips through sync storage and fills in the defaults", async () => {
+test("state round-trips through local storage and fills in the defaults", async () => {
   reset();
   const fresh = await loadState();
   assert.equal(fresh.urlRegex, ".*");
@@ -201,5 +203,14 @@ test("state round-trips through sync storage and fills in the defaults", async (
   assert.equal(back.urlRegex, "^https://x/");
   assert.equal(back.headers.length, 1);
   assert.equal(back.masterEnabled, true, "untouched keys still come from the defaults");
-  assert.ok(sync[STORAGE_KEY], "written under the documented storage key");
+  assert.ok(local[STORAGE_KEY], "written under the documented storage key");
+});
+
+test("state saved by an older version in sync storage is still loaded", async () => {
+  reset();
+  sync[STORAGE_KEY] = { urlRegex: "^https://old/" };
+  assert.equal((await loadState()).urlRegex, "^https://old/");
+
+  await saveState({ ...(await loadState()), urlRegex: "^https://new/" });
+  assert.equal((await loadState()).urlRegex, "^https://new/", "local wins once it exists");
 });

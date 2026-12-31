@@ -14,5 +14,5 @@ browser.runtime.onInstalled.addListener(sync);
 browser.runtime.onStartup.addListener(sync);
 
 browser.storage.onChanged.addListener((changes, area) => {
-  if (area === "sync" && changes[STORAGE_KEY]) sync();
+  if (area === "local" && changes[STORAGE_KEY]) sync();
 });

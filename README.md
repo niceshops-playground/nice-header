@@ -17,8 +17,8 @@ Two ways to pick headers:
 
 ## Endpoint sources
 
-Each source is independent — just a URL or a local JSON file, same schema
-(see below). Add as many as you need (e.g. a `shop` and an `admin` endpoint);
+Each source is independent — just a URL or a local file, as JSON or
+nicecode's `FeatureFlagConst.php` (see below). Add as many as you need (e.g. a `shop` and an `admin` endpoint);
 there's no "active" one to switch between — **Refresh all** fetches every URL
 source in parallel and their headers all show up merged into one list, each
 tagged with its origin when more than one source is configured. A row's on/off
@@ -28,7 +28,25 @@ in place and each row can be removed.
 File sources aren't auto-refreshed (browsers don't let a page silently re-read
 an arbitrary local path) — hit **Re-import** on that row to pick the file again.
 
-The response/file content must match this shape:
+### Feature flags straight from nicecode
+
+Add the path to your checkout as a URL source; **Refresh all** re-reads it, so
+the list always matches the branch you have checked out:
+
+```
+file:///Users/<you>/…/nicecode/shared/src/System/Feature/FeatureFlagConst.php
+```
+
+Every `FLAG_*` / `FIXED_FLAG_*` constant becomes two headers: `fflag-<slug>`
+(production) and `dev-fflag-<slug>` (dev/staging).
+
+Chrome needs **Allow access to file URLs** turned on once for NiceHeader
+(`chrome://extensions` → Details). In Firefox, or without a checkout, import the
+same file via **File…**.
+
+### JSON sources
+
+Any other response/file must match this shape:
 
 ```json
 {
@@ -117,7 +135,7 @@ two workflows against it:
 Manifest V3 removed blocking `webRequest`, so headers are set declaratively via
 [`declarativeNetRequest.updateDynamicRules`](https://developer.chrome.com/docs/extensions/reference/api/declarativeNetRequest).
 One dynamic rule holds a `modifyHeaders` action with one `set` entry per active
-header. State lives in `storage.sync`; the background script rebuilds the rule
+header. State lives in `storage.local`; the background script rebuilds the rule
 whenever state changes.
 
 The same source runs on both browsers: every API call goes through
@@ -126,7 +144,8 @@ WebExtension namespace on whichever browser is running it. `manifest.json`
 declares the background script under both `service_worker` (what Chromium
 reads) and `scripts` (what Firefox reads, as a non-persistent background page)
 — each browser ignores the key it doesn't understand. `browser_specific_settings.gecko.id`
-is set because Firefox requires an explicit add-on ID for `storage.sync` to work.
+is set because signing and `storage.sync` (read once to migrate older state)
+require an explicit add-on ID.
 
 File imports have one real browser difference: Firefox closes the popup the
 moment its native file dialog opens, before the picked file's `change` event
@@ -148,7 +167,7 @@ examples/          sample headers.json to try the Endpoint tab's File import
   this is an optional permission granted per add-on (prompted on first use, or
   via `about:addons` → **Permissions**); on Chrome it's granted at install time.
 - File sources use a file picker (`<input type="file">` + `File.text()`) rather
-  than a typed path, so no `file://` host permission is needed — fetching an
+  than a typed path, so no `file://` access is needed for them — fetching an
   arbitrary local path silently would be surprising/unsafe without it.
 
 ## License
